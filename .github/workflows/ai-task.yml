@@ -6,7 +6,7 @@ on:
       ANTHROPIC_API_KEY: {required: true}
 jobs:
   guard:
-    uses: ./.github/workflows/issue-guard.yml
+    uses: DavidVerduin/ecosystem-workflows/.github/workflows/issue-guard.yml@main
   run:
     needs: guard
     if: needs.guard.outputs.ok == 'true'
