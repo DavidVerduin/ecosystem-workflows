@@ -1,0 +1,22 @@
+name: ai-task
+# Disparo automático: issue con etiqueta ai-feature / ai-bugfix -> rama -> PR en borrador. Merge siempre humano.
+on:
+  workflow_call:
+    secrets:
+      ANTHROPIC_API_KEY: {required: true}
+jobs:
+  guard:
+    uses: ./.github/workflows/issue-guard.yml
+  run:
+    needs: guard
+    if: needs.guard.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    permissions: {contents: write, pull-requests: write, issues: write, id-token: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Implementa la issue #${{ github.event.issue.number }} siguiendo CLAUDE.md y docs/workflow.md.
+            Rama feat/ o fix/ según etiqueta, cambios mínimos, tests de los criterios de OK, PR en borrador.

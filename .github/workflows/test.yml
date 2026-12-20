@@ -1,0 +1,20 @@
+name: test
+on:
+  workflow_call:
+    inputs:
+      node-version: {type: string, default: "22"}
+      working-directory: {type: string, default: "."}
+      e2e: {type: boolean, default: false}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: "${{ inputs.working-directory }}"}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "${{ inputs.node-version }}"}
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - if: inputs.e2e
+        run: npx playwright install --with-deps chromium && npm run e2e
