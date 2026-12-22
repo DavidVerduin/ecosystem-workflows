@@ -3,7 +3,7 @@ name: ai-task
 on:
   workflow_call:
     secrets:
-      ANTHROPIC_API_KEY: {required: true}
+      CLAUDE_CODE_OAUTH_TOKEN: {required: true}
 jobs:
   guard:
     uses: DavidVerduin/ecosystem-workflows/.github/workflows/issue-guard.yml@main
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             Implementa la issue #${{ github.event.issue.number }} siguiendo CLAUDE.md y docs/workflow.md.
             Rama feat/ o fix/ según etiqueta, cambios mínimos, tests de los criterios de OK, PR en borrador.
