@@ -1,22 +1,37 @@
 name: ai-task
-# Disparo automático: issue con etiqueta ai-feature / ai-bugfix -> rama -> PR en borrador. Merge siempre humano.
+# Disparo automático: issue con etiqueta ai-feature / ai-bugfix -> rama -> PR en borrador. Merge humano (salvo wiki).
+# Sin tokens: CLAUDE_CODE_RETRY_WATCHDOG espera a que se reinicie el límite de uso; si el job muere, la issue queda
+# con la etiqueta ai-blocked y un comentario de estado, y ai-retry (cron) la relanza.
 on:
   workflow_call:
+    inputs:
+      issue: {type: string, required: true}
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: {required: true}
 jobs:
   guard:
     uses: DavidVerduin/ecosystem-workflows/.github/workflows/issue-guard.yml@main
+    with: {issue: "${{ inputs.issue }}"}
   run:
     needs: guard
     if: needs.guard.outputs.ok == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     permissions: {contents: write, pull-requests: write, issues: write, id-token: write}
     steps:
       - uses: actions/checkout@v4
       - uses: anthropics/claude-code-action@v1
+        env:
+          CLAUDE_CODE_RETRY_WATCHDOG: "1"
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
-            Implementa la issue #${{ github.event.issue.number }} siguiendo CLAUDE.md y docs/workflow.md.
-            Rama feat/ o fix/ según etiqueta, cambios mínimos, tests de los criterios de OK, PR en borrador.
+            Implementa la issue #${{ inputs.issue }} con el skill /feature (o /bugfix si lleva ai-bugfix); sigue CLAUDE.md y docs/workflow.md.
+            Rama feat/ o fix/, cambios mínimos, tests de los criterios de OK, PR en borrador con sección "## Ficheros tocados".
+            Si no puedes terminar, comenta en la issue el estado exacto (hecho, pendiente, rama, siguiente paso).
+      - name: Marcar bloqueada si falla
+        if: failure()
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh issue edit "${{ inputs.issue }}" --add-label ai-blocked --repo "$GITHUB_REPOSITORY" || true
+          gh issue comment "${{ inputs.issue }}" --repo "$GITHUB_REPOSITORY" --body "Tarea interrumpida (límite de uso o error). Etiqueta \`ai-blocked\`; se reintentará sola. Ver ejecución: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" || true

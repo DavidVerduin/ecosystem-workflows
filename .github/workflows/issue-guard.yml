@@ -2,6 +2,8 @@ name: issue-guard
 # Salvaguarda de análisis: si la issue no tiene criterios de OK ni alcance, se comenta y NO se inicia la tarea.
 on:
   workflow_call:
+    inputs:
+      issue: {type: string, required: true}
     outputs:
       ok: {value: "${{ jobs.guard.outputs.ok }}"}
 jobs:
@@ -12,10 +14,10 @@ jobs:
     steps:
       - id: check
         env:
-          BODY: ${{ github.event.issue.body }}
           GH_TOKEN: ${{ github.token }}
-          NUM: ${{ github.event.issue.number }}
+          NUM: ${{ inputs.issue }}
         run: |
+          BODY="$(gh issue view "$NUM" --repo "$GITHUB_REPOSITORY" --json body -q .body)"
           missing=""
           grep -qE '^- \[ \] .+' <<<"$BODY" || missing+="- Criterios de OK (checklist con \`- [ ]\`)\n"
           grep -qiE '^#+ *Alcance' <<<"$BODY" || missing+="- Sección Alcance\n"
