@@ -1,0 +1,19 @@
+name: scope-check
+# Cambios mínimos: cada fichero del diff debe estar declarado en "## Ficheros tocados" del PR.
+on:
+  workflow_call:
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/checkout@v4
+        with: {repository: DavidVerduin/ecosystem-workflows, path: .eco-workflows}
+      - env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          printf '%s' "$PR_BODY" > "$RUNNER_TEMP/body.md"
+          git diff --name-only "$BASE"...HEAD | grep -v '^\.eco-workflows' > "$RUNNER_TEMP/files.txt" || true
+          node .eco-workflows/scripts/scope-check.mjs "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/files.txt"
