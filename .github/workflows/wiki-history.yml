@@ -1,0 +1,25 @@
+name: wiki-history
+# Publica en el historial de la wiki la entrada del PR mergeado.
+# Secretos del repo llamante: WIKI_URL (p. ej. https://wiki.midominio) y WIKI_API_TOKEN.
+# Nota: la wiki corre en el servidor propio; el runner debe poder alcanzarla (túnel/dominio público o runner autoalojado).
+on:
+  workflow_call:
+    inputs:
+      project: {type: string, required: true}
+    secrets:
+      WIKI_URL: {required: true}
+      WIKI_API_TOKEN: {required: true}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: DavidVerduin/wiki, path: .wiki}
+      - env:
+          WIKI_URL: ${{ secrets.WIKI_URL }}
+          WIKI_API_TOKEN: ${{ secrets.WIKI_API_TOKEN }}
+          PROJECT: ${{ inputs.project }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node .wiki/scripts/publish-history.mjs

@@ -13,8 +13,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: "${{ inputs.node-version }}"}
-      - run: npm ci
-      - run: npm run lint
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - run: npm run lint --if-present
       - run: npm test
       - if: inputs.e2e
         run: npx playwright install --with-deps chromium && npm run e2e
