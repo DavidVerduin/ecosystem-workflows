@@ -2,13 +2,14 @@ name: scope-check
 # Cambios mínimos: cada fichero del diff debe estar declarado en "## Ficheros tocados" del PR.
 on:
   workflow_call:
+permissions: {contents: read}
 jobs:
   scope:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {fetch-depth: 0}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {repository: DavidVerduin/ecosystem-workflows, path: .eco-workflows}
       - env:
           PR_BODY: ${{ github.event.pull_request.body }}

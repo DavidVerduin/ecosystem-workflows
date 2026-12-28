@@ -1,11 +1,13 @@
 name: issue-guard
 # Salvaguarda de análisis: si la issue no tiene criterios de OK ni alcance, se comenta y NO se inicia la tarea.
+# Tampoco se inicia si no la escribió el propietario: su texto son instrucciones para quien programa, y el repo puede ser público.
 on:
   workflow_call:
     inputs:
       issue: {type: string, required: true}
     outputs:
       ok: {value: "${{ jobs.guard.outputs.ok }}"}
+permissions: {contents: read}
 jobs:
   guard:
     runs-on: ubuntu-latest
@@ -17,6 +19,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUM: ${{ inputs.issue }}
         run: |
+          author="$(gh issue view "$NUM" --repo "$GITHUB_REPOSITORY" --json author -q .author.login)"
+          if [ "$author" != "$GITHUB_REPOSITORY_OWNER" ]; then
+            echo "La issue no es del propietario: no se inicia."; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           BODY="$(gh issue view "$NUM" --repo "$GITHUB_REPOSITORY" --json body -q .body)"
           missing=""
           grep -qE '^- \[ \] .+' <<<"$BODY" || missing+="- Criterios de OK (checklist con \`- [ ]\`)\n"
